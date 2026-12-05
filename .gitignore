@@ -1,0 +1,50 @@
+# === Dependências ===
+node_modules/
+**/node_modules/
+
+# === Segredos (NUNCA versionar) ===
+# A chave de API real fica só no .env local; o que vai no repo é o .env.example.
+.env
+backend/.env
+*.env.local
+
+# === Build ===
+frontend/dist/
+backend/dist/
+
+# === Prisma ===
+backend/node_modules/.prisma/
+
+# === Prints/evidências intermediárias (regeneráveis; só locais) ===
+prototipos_vendas/
+apresentacao_prints/
+
+# === Backups de trabalho (só locais) ===
+*_backup.docx
+*_backup.xlsx
+*_backup.pptx
+
+# === Versões antigas da apresentação (só o deck final vai ao repo, em documents/) ===
+apresentação/
+
+# === Sistema operacional ===
+.DS_Store
+**/.DS_Store
+
+# === Logs ===
+*.log
+npm-debug.log*
+
+# === Stub vazio ===
+/package-lock.json
+
+# === Material do professor / tooling (não publicar; só locais) ===
+documents/DRS_LES_2_2026.docx
+# Archive = scripts geradores, templates do professor, roteiros e notas de trabalho
+documents/Archive/
+
+# === Arquivo de submissão da atividade (não publicar no repo) ===
+/ENTREGA_FINAL.txt
+
+# Deck anterior (superado pelo V11; só local)
+documents/Emporio_da_Prata_V10.pptx

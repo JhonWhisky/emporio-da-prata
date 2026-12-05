@@ -1,0 +1,243 @@
+// Modelo de dados do Empório da Prata — módulo de Clientes (CRUD principal).
+// SGBD: PostgreSQL | ORM: Prisma (camada de persistência da arquitetura MVC).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Entidade central do CRUD (RF0021–RF0024, RF0028).
+model Cliente {
+  id             Int        @id @default(autoincrement())
+  codigo         String     @unique // RNF0035 — código único do cliente
+  genero         String
+  nome           String
+  dataNascimento DateTime
+  cpf            String     @unique // cadastro único (RN — cliente único)
+  telefone       String
+  email          String     @unique // cadastro único
+  senhaHash      String              // RNF0033 — senha criptografada
+  perfil         String     @default("cliente") // "cliente" | "admin" — restringe o acesso à Análise de Vendas (RF0055)
+  ranking        Int        @default(1) // RN0027 — ranking do cliente
+  ativo          Boolean    @default(true) // RF0023 — inativação (≠ exclusão)
+  criadoEm       DateTime   @default(now())
+  atualizadoEm   DateTime   @updatedAt
+
+  enderecos   Endereco[]
+  cartoes     Cartao[]
+  pedidos     Pedido[]
+  preferencia PreferenciaCliente?
+  feedbacks   FeedbackChat[]
+
+  @@map("cliente")
+}
+
+// RNF0044 — Preferências explícitas do cliente para a recomendação com IA.
+// O DRS não define como obter as preferências: o grupo decidiu usar um
+// formulário na conta (categorias/faixa de preço/ocasiões favoritas) COMBINADO
+// com a derivação do histórico de compras (feita no modelo treinado).
+model PreferenciaCliente {
+  id            Int      @id @default(autoincrement())
+  clienteId     Int      @unique
+  categorias    String   @default("") // CSV de categorias favoritas
+  faixaPrecoMin Decimal? @db.Decimal(10, 2)
+  faixaPrecoMax Decimal? @db.Decimal(10, 2)
+  ocasioes      String   @default("") // CSV de ocasiões (presente, casamento, uso diário...)
+  atualizadoEm  DateTime @updatedAt
+
+  cliente Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  @@map("preferencia_cliente")
+}
+
+// RNF0044 — Feedback do cliente a cada resposta do chatbot (útil / não útil).
+// É o sinal supervisionado usado no treinamento/ajuste fino do recomendador.
+model FeedbackChat {
+  id          Int      @id @default(autoincrement())
+  clienteId   Int
+  pergunta    String
+  resposta    String
+  produtosIds String   @default("") // CSV dos ids de produto recomendados na resposta
+  util        Boolean? // null = ainda não avaliada; true = útil; false = não útil
+  criadoEm    DateTime @default(now())
+
+  cliente Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  @@map("feedback_chat")
+}
+
+// RN0021/RN0022/RN0023 — endereços de entrega e cobrança.
+model Endereco {
+  id             Int     @id @default(autoincrement())
+  clienteId      Int
+  tipo           String  // "entrega" | "cobranca"
+  identificacao  String  // nome/frase curta que identifica o endereço
+  tipoResidencia String?
+  tipoLogradouro String?
+  logradouro     String
+  numero         String
+  bairro         String
+  cep            String
+  cidade         String
+  estado         String
+  pais           String  @default("Brasil")
+  observacoes    String?
+
+  cliente Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  @@map("endereco")
+}
+
+// RN0024/RN0025 — cartões de crédito.
+model Cartao {
+  id           Int     @id @default(autoincrement())
+  clienteId    Int
+  numero       String
+  nomeImpresso String
+  bandeira     String
+  codSeguranca String
+  preferencial Boolean @default(false)
+
+  cliente Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  @@map("cartao")
+}
+
+// Grupo de precificação (RN0013/RN0014) — tabela de domínio (RNF0013).
+// O valor de venda = custo + percentual de margem do grupo.
+model GrupoPrecificacao {
+  id       Int       @id @default(autoincrement())
+  nome     String    @unique
+  margem   Decimal   @db.Decimal(6, 2) // percentual de margem (ex.: 60.00 = 60%)
+  produtos Produto[]
+
+  @@map("grupo_precificacao")
+}
+
+// Categoria (tabela de domínio) — permite associar um produto a VÁRIAS categorias (RN0012).
+model Categoria {
+  id       Int       @id @default(autoincrement())
+  nome     String    @unique
+  produtos Produto[]  @relation("ProdutoCategorias")
+
+  @@map("categoria")
+}
+
+// Produto (joia) com estoque — base para o carrinho e a venda.
+model Produto {
+  id        Int     @id @default(autoincrement())
+  codigo    String  @unique            // RNF0021 — código único gerado pelo sistema
+  nome      String
+  categoria String                     // categoria PRINCIPAL (usada na análise/recomendação)
+  custo     Decimal @db.Decimal(10, 2) @default(0) // valor de custo (RN0013)
+  preco     Decimal @db.Decimal(10, 2) // valor de venda = custo + margem do grupo (RN0013/RN0014)
+  estoque   Int     @default(0)        // quantidade disponível (RN0031)
+  ativo     Boolean @default(true)
+  foraDeMercado Boolean @default(false) // RN0016 — inativado automaticamente
+
+  grupoPrecificacaoId Int?
+  grupoPrecificacao   GrupoPrecificacao? @relation(fields: [grupoPrecificacaoId], references: [id])
+  categorias          Categoria[]        @relation("ProdutoCategorias") // RN0012
+
+  // RN0015/RN0016/RN0017 — justificativa + categoria de motivo da última inativação/ativação
+  motivoInativacao    String?
+  categoriaInativacao String? // ex.: "FORA DE MERCADO", "SEM GIRO", "DESCONTINUADO"
+  motivoAtivacao      String?
+  categoriaAtivacao   String? // ex.: "REPOSICAO", "RETORNO DE LINHA"
+
+  itens ItemPedido[]
+
+  @@map("produto")
+}
+
+// Cupom de troca ou promocional (carregado previamente na base — RF0037).
+model Cupom {
+  id        Int      @id @default(autoincrement())
+  codigo    String   @unique
+  tipo      String   // "troca" | "promocional"
+  valor     Decimal  @db.Decimal(10, 2)
+  validade  DateTime
+  usado     Boolean  @default(false)
+  clienteId Int?
+
+  @@map("cupom")
+}
+
+// Pedido (compra) — criado na finalização com status EM PROCESSAMENTO (RF0038).
+model Pedido {
+  id                Int      @id @default(autoincrement())
+  clienteId         Int
+  data              DateTime @default(now())
+  status            String   @default("EM PROCESSAMENTO") // RF0038
+  valorItens        Decimal  @db.Decimal(10, 2)
+  valorFrete        Decimal  @db.Decimal(10, 2)
+  valorTotal        Decimal  @db.Decimal(10, 2)
+  enderecoEntrega   String   // snapshot do endereço usado na entrega
+  cupomTrocaGerado  String?  // código do cupom de troca por excedente (RN0036)
+  valorTrocoGerado  Decimal? @db.Decimal(10, 2)
+  trocaDescricao    String?  // o que está em troca (RF0041)
+  notificadoTroca   Boolean  @default(false) // RN0046 — notificação de autorização de troca
+  cupomTrocaFinal   String?  // cupom gerado ao confirmar recebimento (RF0045)
+
+  cliente    Cliente      @relation(fields: [clienteId], references: [id])
+  itens      ItemPedido[]
+  pagamentos Pagamento[]
+
+  @@map("pedido")
+}
+
+model ItemPedido {
+  id            Int     @id @default(autoincrement())
+  pedidoId      Int
+  produtoId     Int
+  nomeProduto   String
+  quantidade    Int
+  valorUnitario Decimal @db.Decimal(10, 2)
+  emTroca       Boolean @default(false) // item selecionado para troca (RF0041)
+
+  pedido  Pedido  @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  produto Produto @relation(fields: [produtoId], references: [id])
+
+  @@map("item_pedido")
+}
+
+model Pagamento {
+  id        Int     @id @default(autoincrement())
+  pedidoId  Int
+  tipo      String  // "cartao" | "cupom_troca" | "cupom_promocional"
+  descricao String  // "Visa final 4321" / código do cupom
+  valor     Decimal @db.Decimal(10, 2)
+
+  pedido Pedido @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+
+  @@map("pagamento")
+}
+
+// RN0044/RNF0045 — bloqueio temporário de itens no carrinho (reserva de estoque).
+model Reserva {
+  id         Int      @id @default(autoincrement())
+  clienteId  Int
+  produtoId  Int
+  quantidade Int
+  expiraEm   DateTime // prazo parametrizado a partir do último item incluído
+  ativa      Boolean  @default(true)
+  criadoEm   DateTime @default(now())
+
+  @@map("reserva")
+}
+
+// RNF0012 — log de transação (toda operação de escrita).
+model LogTransacao {
+  id        Int      @id @default(autoincrement())
+  dataHora  DateTime @default(now())
+  usuario   String
+  operacao  String   // POST | PUT | PATCH | DELETE
+  entidade  String   // rota afetada
+  dados     String   // payload/afetados (JSON serializado)
+
+  @@map("log_transacao")
+}

@@ -1,0 +1,64 @@
+{
+  "versao": 1,
+  "origem": "retrain-node",
+  "geradoEm": "2026-12-05T10:24:19.158Z",
+  "categorias": [
+    "Brincos",
+    "Colares",
+    "Anéis",
+    "Pulseiras",
+    "Pingentes",
+    "Tornozeleiras"
+  ],
+  "pesos": {
+    "histFrac": 0.444,
+    "prefCat": 2,
+    "priceFit": 1,
+    "catPop": -0.0731,
+    "feedback": 0.7555
+  },
+  "intercepto": 0.5978,
+  "catPop": {
+    "Brincos": 0.3079331941544885,
+    "Colares": 0.1409185803757829,
+    "Anéis": 0.1732776617954071,
+    "Pulseiras": 0.10751565762004175,
+    "Pingentes": 0.16075156576200417,
+    "Tornozeleiras": 0.10960334029227557
+  },
+  "histPorCliente": {
+    "2": {
+      "Brincos": 0.3134962805526036,
+      "Colares": 0.13602550478214664,
+      "Anéis": 0.17640807651434645,
+      "Pulseiras": 0.1073326248671626,
+      "Pingentes": 0.155154091392136,
+      "Tornozeleiras": 0.11158342189160468
+    },
+    "5": {
+      "Colares": 0.4117647058823529,
+      "Pingentes": 0.47058823529411764,
+      "Pulseiras": 0.11764705882352941
+    }
+  },
+  "feedbackPorCliente": {
+    "2": {
+      "Brincos": 1,
+      "Anéis": 1,
+      "Pingentes": -1,
+      "Colares": 3
+    },
+    "5": {
+      "Colares": 1,
+      "Pingentes": 1,
+      "Brincos": -1
+    }
+  },
+  "metadata": {
+    "metodo": "Reagregação incremental no backend (incorpora vendas/feedback novos).",
+    "nExemplos": 152,
+    "nFeedbacks": 7,
+    "acuracia": 0.6667,
+    "dataTreino": "2026-12-05T10:24:19.158Z"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "emporio-testes-selenium",
+  "version": "1.0.0",
+  "description": "Testes automatizados de interface (Selenium) do CRUD de Cliente — Empório da Prata",
+  "type": "module",
+  "scripts": {
+    "seed": "node --env-file=../backend/.env ../backend/prisma/seed.js",
+    "test": "node --test cliente_crud.test.mjs",
+    "test:cliente": "node --test cliente_crud.test.mjs",
+    "test:pedido": "node --test criacao_pedido.test.mjs",
+    "test:vendas": "node --test gestao_vendas.test.mjs",
+    "test:analise": "node --test analise_vendas.test.mjs",
+    "test:chat": "node --test chatbot_recomendacao.test.mjs",
+    "test:produto": "node --test produto_crud.test.mjs",
+    "test:all": "node --test --test-concurrency=1 cliente_crud.test.mjs produto_crud.test.mjs criacao_pedido.test.mjs gestao_vendas.test.mjs analise_vendas.test.mjs chatbot_recomendacao.test.mjs"
+  },
+  "devDependencies": {
+    "selenium-webdriver": "^4.27.0"
+  }
+}
